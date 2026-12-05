@@ -26,13 +26,24 @@ interface RouteProps {
 
 const NOT_FOUND = "No phone with that id, or you are not allowed to change it.";
 
+const parseId = (raw: string): number | null => {
+  if (!/^\d+$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+};
+
 //get one phone
 export const GET = async (request: Request, { params }: RouteProps) => {
   const { id } = await params;
+  const phoneId = parseId(id);
+  if (phoneId === null) {
+    return Response.json({ error: "Invalid phone id." }, { status: 400 });
+  }
+
   const { data, error } = await supabase
     .from("phones")
     .select("*")
-    .eq("id", Number(id));
+    .eq("id", phoneId);
 
   if (error) {
     return Response.json({ error: error.message }, { status: 500 });
@@ -47,7 +58,15 @@ export const GET = async (request: Request, { params }: RouteProps) => {
 //update the whole phone
 export const PUT = async (request: Request, { params }: RouteProps) => {
   const { id } = await params;
-  const body = await request.json();
+  const phoneId = parseId(id);
+  if (phoneId === null) {
+    return Response.json({ error: "Invalid phone id." }, { status: 400 });
+  }
+
+  const body = await request.json().catch(() => null);
+  if (body === null) {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
   const result = phoneSchema.safeParse(body);
 
   if (!result.success) {
@@ -62,7 +81,7 @@ export const PUT = async (request: Request, { params }: RouteProps) => {
   const { data, error } = await supabaseFor(request)
     .from("phones")
     .update(result.data)
-    .eq("id", Number(id))
+    .eq("id", phoneId)
     .select();
 
   if (error) {
@@ -78,7 +97,15 @@ export const PUT = async (request: Request, { params }: RouteProps) => {
 //update just the price or stock
 export const PATCH = async (request: Request, { params }: RouteProps) => {
   const { id } = await params;
-  const body = await request.json();
+  const phoneId = parseId(id);
+  if (phoneId === null) {
+    return Response.json({ error: "Invalid phone id." }, { status: 400 });
+  }
+
+  const body = await request.json().catch(() => null);
+  if (body === null) {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
   const result = stockSchema.safeParse(body);
 
   if (!result.success) {
@@ -93,7 +120,7 @@ export const PATCH = async (request: Request, { params }: RouteProps) => {
   const { data, error } = await supabaseFor(request)
     .from("phones")
     .update(result.data)
-    .eq("id", Number(id))
+    .eq("id", phoneId)
     .select();
   if (error) {
     return Response.json({ error: error.message }, { status: 500 });
@@ -108,11 +135,15 @@ export const PATCH = async (request: Request, { params }: RouteProps) => {
 //remove the phone
 export const DELETE = async (request: Request, { params }: RouteProps) => {
   const { id } = await params;
+  const phoneId = parseId(id);
+  if (phoneId === null) {
+    return Response.json({ error: "Invalid phone id." }, { status: 400 });
+  }
 
   const { data, error } = await supabaseFor(request)
     .from("phones")
     .delete()
-    .eq("id", Number(id))
+    .eq("id", phoneId)
     .select();
 
   if (error) {

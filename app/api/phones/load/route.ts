@@ -43,7 +43,10 @@ const API =
 // ===== POST /api/phones/load: load phones by name =====
 // Checks the name first, then does the three steps below.
 export const POST = async (request: Request) => {
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
+  if (body === null) {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
   const result = loadSchema.safeParse(body);
 
   if (!result.success) {
@@ -54,7 +57,7 @@ export const POST = async (request: Request) => {
   }
 
   // ----- Step 1: search MobileAPI.dev -----
-  const response = await fetch(API + result.data.name);
+  const response = await fetch(API + encodeURIComponent(result.data.name));
 
   if (!response.ok) {
     return Response.json(
@@ -66,7 +69,7 @@ export const POST = async (request: Request) => {
   const data: SearchResponse = await response.json();
 
   // ----- Step 2: turn each phone into a row for our table -----
-  const rows = data.results.map((device) => ({
+  const rows = (data.results ?? []).map((device) => ({
     name: device.name,
     brand: device.manufacturer_name,
     price: 0,
@@ -76,6 +79,10 @@ export const POST = async (request: Request) => {
     release_date: device.release_date,
     image_url: device.image_url,
   }));
+
+  if (rows.length === 0) {
+    return Response.json([], { status: 200 });
+  }
 
   // ----- Step 3: save them all to Supabase -----
   const { data: saved, error } = await supabaseFor(request)

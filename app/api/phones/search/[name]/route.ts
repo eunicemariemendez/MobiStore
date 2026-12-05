@@ -18,7 +18,7 @@ Output: A JSON list of the phones that match (empty if nothing matches), or
 import { supabase } from "../../../../../lib/supabase";
 
 interface RouteProps {
-  params: Promise<{ name: String }>;
+  params: Promise<{ name: string }>;
 }
 
 //find phone by name

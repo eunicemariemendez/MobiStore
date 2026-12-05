@@ -39,14 +39,14 @@ interface FieldProps {
 }
 
 const Field = ({ label, error, children }: FieldProps) => (
-  <label className="flex flex-col gap-1.5 text-sm font-medium text=[#4E3A2C]">
+  <label className="flex flex-col gap-1.5 text-sm font-medium text-[#4E3A2C]">
     {label} {children}
     {error && <span className="text-xs font-normal text-red-700">{error}</span>}
   </label>
 );
 
 const boxClass =
-  "rounded-lg border border-[#D9CBBE] bg-white px-3 py-2 text-sm font-normal text=[#2E1F15] focus:border-[#7B4B2A] focus:outline-none";
+  "rounded-lg border border-[#D9CBBE] bg-white px-3 py-2 text-sm font-normal text-[#2E1F15] focus:border-[#7B4B2A] focus:outline-none";
 
 const PhoneForm = ({ phone, onSaved, onCancel }: PhoneFormProps) => {
   const [serverError, setServerError] = useState("");
@@ -64,8 +64,8 @@ const PhoneForm = ({ phone, onSaved, onCancel }: PhoneFormProps) => {
       ? {
           name: phone.name,
           brand: phone.brand,
-          price: phone.price,
-          stock: phone.stock,
+          price: Number(phone.price),
+          stock: Number(phone.stock),
           size: phone.size,
           specs: phone.specs,
           release_date: phone.release_date,
@@ -99,7 +99,7 @@ const PhoneForm = ({ phone, onSaved, onCancel }: PhoneFormProps) => {
     let body: object = data;
 
     if (isEdit) {
-      address = "/api/phones" + phone.id;
+      address = "/api/phones/" + phone.id;
       const onlyPriceOrStock =
         data.name === phone.name &&
         data.brand === phone.brand &&
@@ -116,23 +116,32 @@ const PhoneForm = ({ phone, onSaved, onCancel }: PhoneFormProps) => {
       }
     }
 
-    const response = await fetch(address, {
-      method: method,
-      headers: {
-        "Content-type": "application/json",
-        Authorization: "Bearer " + token,
-      },
-      body: JSON.stringify(body),
-    });
+    try {
+      const response = await fetch(address, {
+        method: method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify(body),
+      });
 
-    const answer = await response.json();
+      const answer = await response.json().catch(() => null);
 
-    if (response.ok) {
-      const saved: Phone = answer;
-      if (!isEdit) reset();
-      onSaved(saved);
-    } else {
-      setServerError(answer.error + " (" + response.status + ")");
+      if (response.ok && answer) {
+        const saved: Phone = answer;
+        if (!isEdit) reset();
+        onSaved(saved);
+      } else {
+        setServerError(
+          (answer?.error ?? "Could not save phone.") +
+            " (" +
+            response.status +
+            ")",
+        );
+      }
+    } catch {
+      setServerError("Could not reach the server. Please try again.");
     }
   };
 

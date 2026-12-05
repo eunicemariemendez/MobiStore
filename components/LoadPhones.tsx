@@ -16,7 +16,7 @@ Input: The phone name the admin types, ex "Iphone 18", and an onLoaded
   through onLoaded, or the error and status code if it fails.
 */
 
-"use-client";
+"use client";
 
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -44,27 +44,36 @@ const LoadPhones = ({ onLoaded }: LoadPhonesProps) => {
       return;
     }
 
-    const response = await fetch("/api/phones/load", {
-      method: "POST",
-      headers: {
-        "Content-type": "application/json",
-        Authorization: "Bearer " + token,
-      },
-      body: JSON.stringify({ name: name }),
-    });
+    try {
+      const response = await fetch("/api/phones/load", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({ name: name }),
+      });
 
-    const answer = await response.json();
+      const answer = await response.json().catch(() => null);
 
-    if (response.ok) {
-      const loaded: Phone[] = answer;
-      setMessage("Loaded " + loaded.length + " phones.");
-      setName("");
-      onLoaded(loaded);
-    } else {
-      setMessage(answer.error + " (" + response.status + ")");
+      if (response.ok && Array.isArray(answer)) {
+        const loaded: Phone[] = answer;
+        setMessage("Loaded " + loaded.length + " phones.");
+        setName("");
+        onLoaded(loaded);
+      } else {
+        setMessage(
+          (answer?.error ?? "Could not load phones.") +
+            " (" +
+            response.status +
+            ")",
+        );
+      }
+    } catch {
+      setMessage("Could not reach the server. Please try again.");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (

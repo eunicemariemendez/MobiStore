@@ -35,7 +35,10 @@ export const GET = async () => {
 
 //add a new phone
 export const POST = async (request: Request) => {
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
+  if (body === null) {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
   const result = phoneSchema.safeParse(body);
 
   if (!result.success) {
