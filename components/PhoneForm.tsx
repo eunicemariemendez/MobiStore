@@ -21,7 +21,7 @@ Output: The saved phone, passed up through onSaved so the admin list can
 import { useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { supabase } from "../lib/supabase";
+import { createSupabaseBrowserClient } from "@/lib/supabaseBrowser";
 import { phoneSchema, PhoneInputs } from "../schemas/phone";
 import type { Phone } from "../types/phone";
 
@@ -86,6 +86,7 @@ const PhoneForm = ({ phone, onSaved, onCancel }: PhoneFormProps) => {
     setServerError("");
 
     //get the login token
+    const supabase = createSupabaseBrowserClient();
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData.session?.access_token;
     if (!token) {

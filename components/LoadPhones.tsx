@@ -19,7 +19,7 @@ Input: The phone name the admin types, ex "Iphone 18", and an onLoaded
 "use client";
 
 import { useState } from "react";
-import { supabase } from "../lib/supabase";
+import { createSupabaseBrowserClient } from "@/lib/supabaseBrowser";
 import type { Phone } from "../types/phone";
 
 interface LoadPhonesProps {
@@ -36,6 +36,7 @@ const LoadPhones = ({ onLoaded }: LoadPhonesProps) => {
     setLoading(true);
     setMessage("");
 
+    const supabase = createSupabaseBrowserClient();
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData.session?.access_token;
     if (!token) {

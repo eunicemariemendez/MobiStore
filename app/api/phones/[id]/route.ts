@@ -17,6 +17,7 @@ Output: JSON: the phone, a "Deleted." message, or an error with 400, 404 or
   500.
 */
 
+import { requireAdmin } from "@/lib/requireAdmin";
 import { supabase, supabaseFor } from "../../../../lib/supabase";
 import { phoneSchema, stockSchema } from "@/schemas/phone";
 
@@ -57,6 +58,9 @@ export const GET = async (request: Request, { params }: RouteProps) => {
 
 //update the whole phone
 export const PUT = async (request: Request, { params }: RouteProps) => {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const { id } = await params;
   const phoneId = parseId(id);
   if (phoneId === null) {
@@ -96,6 +100,9 @@ export const PUT = async (request: Request, { params }: RouteProps) => {
 
 //update just the price or stock
 export const PATCH = async (request: Request, { params }: RouteProps) => {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const { id } = await params;
   const phoneId = parseId(id);
   if (phoneId === null) {
@@ -134,6 +141,9 @@ export const PATCH = async (request: Request, { params }: RouteProps) => {
 
 //remove the phone
 export const DELETE = async (request: Request, { params }: RouteProps) => {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const { id } = await params;
   const phoneId = parseId(id);
   if (phoneId === null) {

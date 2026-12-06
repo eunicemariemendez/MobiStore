@@ -16,6 +16,7 @@ Output: JSON: the list of phones, the new phone with its id (201), or an
   error message with 400 or 500.
 */
 
+import { requireAdmin } from "@/lib/requireAdmin";
 import { supabase, supabaseFor } from "../../../lib/supabase";
 import { phoneSchema } from "../../../schemas/phone";
 
@@ -35,6 +36,9 @@ export const GET = async () => {
 
 //add a new phone
 export const POST = async (request: Request) => {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   const body = await request.json().catch(() => null);
   if (body === null) {
     return Response.json({ error: "Invalid JSON body." }, { status: 400 });
