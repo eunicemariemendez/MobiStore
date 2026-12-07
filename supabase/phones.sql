@@ -1,17 +1,19 @@
-/*
-  Name: Eunice Marie Mendez
+/*  Name: Eunice Marie Mendez
   Date: November 28, 2026
-  Program: MobiStore – database setup (phones table and admins table)
+  Program: MobiStore – database setup (phones and admins tables)
 
-  This is the SQL I ran in Supabase to set up our database. The input is just
-  this file, which I paste into the SQL Editor and run once. It makes two
-  tables: phones, which holds every phone the store sells, and admins, which
-  is the list of people who are admins (Supabase already keeps the user
-  accounts for us). Then it gives the app permission to use the tables, turns
-  on row level security, and adds the rules for who can do what. Anyone can
-  see the phones, logged-in users can add one, and only admins can edit or
-  delete. The output is two empty tables that are locked down by those rules.
+  Description: This is the SQL I ran in Supabase to set up our database. It
+  makes the phones table for every phone the store sells, and the admins table
+  for the people who are admins. Then it lets the app use the tables, locks
+  them with row level security, and adds the rules: anyone can see the phones,
+  and only admins can add, edit or delete them.
+
+  Input: This file, pasted into the Supabase SQL Editor and run once.
+
+  Output: Two empty tables in Supabase, protected by those rules.
 */
+
+-- Creates the admins table and the phones table with all their columns.
 
 -- The list of admins. Each row is one admin's Supabase login id.
 create table admins (
@@ -32,15 +34,15 @@ create table phones (
   user_id uuid references auth.users default auth.uid()
 );
 
---letting the app use the tables 
+-- Every new table needs this, or the app gets "permission denied".
 grant select on admins to authenticated;
 grant select, insert, update, delete on phones to anon, authenticated;
 
--- locking the tables (row level security)
+-- After this, nobody can do anything until a rule below allows it.
 alter table admins enable row level security;
 alter table phones enable row level security;
 
---  the rules for who can do what 
+-- Anyone can see phones. Only admins can add, edit or delete them.
 
 -- People can only check if they themselves are an admin.
 -- There's no insert rule on purpose, so nobody can make themselves an admin from the app.
@@ -50,8 +52,9 @@ create policy "Users can check if they are an admin" on admins
 create policy "Anyone can read phones" on phones
   for select using (true);
 
-create policy "Logged-in users can add phones" on phones
-  for insert to authenticated with check (auth.uid() = user_id);
+create policy "Admins can add phones" on phones
+  for insert to authenticated
+  with check (exists (select 1 from admins where admins.user_id = auth.uid()));
 
 create policy "Admins can change phones" on phones
   for update to authenticated
